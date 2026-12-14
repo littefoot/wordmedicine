@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>World Medicine Atlas</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%230a0a0a'/%3E%3Ccircle cx='16' cy='16' r='6' fill='none' stroke='%23ffffff' stroke-width='2'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/styles.css?v=5" />
+</head>
+<body>
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <h1>World Medicine Atlas</h1>
+      <span id="corpus-stats" class="stats-pill">Loading global corpus...</span>
+    </div>
+    <div class="controls">
+      <label class="model-select-wrap" for="engine-select">
+        <span>AI Engine</span>
+        <select id="engine-select">
+          <option value="search">Instant Search (BM25)</option>
+          <optgroup label="Private On-Device (WebGPU · No Login)">
+            <option value="local:qwen25-05b">Local: Qwen 2.5 0.5B (~400 MB)</option>
+            <option value="local:qwen25-3b">Local: Qwen 2.5 3B (~2.0 GB)</option>
+            <option value="local:gemma3-1b-r2">Local: Gemma 3 1B (R2 · ~529 MB)</option>
+            <option value="local:medgemma-2-e4b">Local: MedGemma 2 E4B (R2 · ~4.69 GB)</option>
+          </optgroup>
+          <optgroup label="Cloud API (Bring Your Own Key)">
+            <option value="cloud:gemini">Cloud: Google Gemini</option>
+            <option value="cloud:claude">Cloud: Anthropic Claude</option>
+            <option value="cloud:openai">Cloud: OpenAI (ChatGPT)</option>
+            <option value="cloud:deepseek">Cloud: DeepSeek</option>
+          </optgroup>
+        </select>
+      </label>
+      <button id="open-ai-settings-btn" class="btn-secondary" type="button">Models &amp; Keys</button>
+      <button id="clear-filters-btn" class="btn-secondary" type="button">Reset Map</button>
+    </div>
+  </header>
+
+  <!-- Region Filter Strip -->
+  <nav id="region-bar" class="region-bar" aria-label="Filter by world region"></nav>
+
+  <!-- Main Split Workspace -->
+  <main class="workspace">
+    <!-- Left Column: Interactive Offline World Map + Work Cards -->
+    <section class="map-column">
+      <div class="map-card">
+        <div class="map-header">
+          <h2>Global Primary Sources</h2>
+          <span id="active-scope" class="scope-tag">All 15 Works Active</span>
+        </div>
+        <div class="map-viewport" id="map-viewport">
+          <svg id="world-svg" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Interactive world map of historical medical texts">
+            <g id="land-layer"></g>
+            <g id="pin-layer"></g>
+          </svg>
+          <div id="map-tooltip" class="map-tooltip hidden"></div>
+        </div>
+      </div>
+
+      <div class="works-strip" id="works-strip"></div>
+    </section>
+
+    <!-- Right Column: Multi-Turn Comparative Chat & Citations -->
+    <section class="rag-column">
+      <div class="chat-header-row">
+        <span id="chat-turn-badge" class="results-meta">Ready · Ask a question or reply to follow up</span>
+        <button id="new-chat-btn" class="mini-btn" type="button">New Chat</button>
+      </div>
+
+      <div class="prompt-chips">
+        <button type="button" class="prompt-chip" data-q="How are common cold, coryza, and phlegm treated?">Common cold</button>
+        <button type="button" class="prompt-chip" data-q="Compare wound care, ulcers, and surgical dressings">Wound care</button>
+        <button type="button" class="prompt-chip" data-q="How is fever treated across traditions?">Fevers</button>
+        <button type="button" class="prompt-chip" data-q="Eye diseases, cataract, and ophthalmic remedies">Eye remedies</button>
+        <button type="button" class="prompt-chip" data-q="Ginger, garlic, and honey medicinal uses">Ginger &amp; honey</button>
+      </div>
+
+      <!-- Multi-Turn Conversation Thread -->
+      <div id="chat-thread" class="chat-thread">
+        <div class="empty-state">
+          <h3>100% Browser-Native Medical Library</h3>
+          <p>Click any pin on the map to filter or read primary texts, or ask a question below. You can reply directly to ask follow-up questions about any herb or remedy.</p>
+        </div>
+      </div>
+
+      <!-- Sticky Bottom Reply / Question Input Bar -->
+      <form id="query-form" class="query-bar">
+        <input
+          id="query-input"
+          type="text"
+          placeholder="Ask a question or reply to follow up (e.g., What is a puffball and how do you apply it?)..."
+          autocomplete="off"
+          required
+        />
+        <button id="submit-btn" class="btn-primary" type="submit">Search</button>
+      </form>
+    </section>
+  </main>
+
+  <!-- Slide-Over Primary Text Reader Drawer -->
+  <aside id="reader-drawer" class="reader-drawer hidden" aria-hidden="true">
+    <div class="drawer-header">
+      <div>
+        <h2 id="drawer-title">Primary Text Reader</h2>
+        <p id="drawer-meta" class="drawer-meta"></p>
+      </div>
+      <button id="close-drawer-btn" class="btn-secondary" type="button">Close</button>
+    </div>
+    <div id="drawer-body" class="drawer-body"></div>
+    <div class="drawer-footer">
+      <button id="drawer-prev-btn" class="btn-secondary" type="button">Previous</button>
+      <span id="drawer-page-info" class="drawer-page-info"></span>
+      <button id="drawer-next-btn" class="btn-secondary" type="button">Next</button>
+    </div>
+  </aside>
+
+  <!-- Models & Cloud API Keys Modal -->
+  <div id="ai-modal-backdrop" class="modal-backdrop hidden" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-labelledby="ai-modal-title">
+      <div class="modal-header">
+        <div>
+          <h2 id="ai-modal-title">Private Local Models &amp; Cloud API Keys</h2>
+          <p class="modal-sub">All downloads and API keys remain strictly inside your browser.</p>
+        </div>
+        <button id="close-ai-modal-btn" class="btn-secondary" type="button">Close</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Section A: Local WebGPU Models (1-Click Ungated HF + Cloudflare R2 MedGemma) -->
+        <section class="settings-section">
+          <div class="section-title-row">
+            <h3>Private On-Device Models (WebGPU)</h3>
+            <span id="webgpu-badge" class="status-badge">Checking WebGPU...</span>
+          </div>
+
+          <div class="hf-model-grid">
+            <!-- Qwen 2.5 0.5B (~400 MB, Ungated 1-Click HF) -->
+            <div class="hf-card">
+              <div class="hf-card-head">
+                <strong>Qwen 2.5 0.5B Compact</strong>
+                <span class="size-tag">~400 MB · No Login</span>
+              </div>
+              <p class="hf-desc">Ungated Apache-2.0 WebGPU model. Downloads in seconds directly from Hugging Face with zero account required.</p>
+              <div class="hf-actions">
+                <button type="button" class="btn-primary btn-hf-load" data-model="qwen25-05b">
+                  <img src="/assets/hf-logo.svg" alt="Hugging Face" class="hf-icon" />
+                  <span>Load from Hugging Face</span>
+                </button>
+                <a href="https://huggingface.co/mlc-ai/Qwen2.5-0.5B-Instruct-q4f16_1-MLC" target="_blank" rel="noopener noreferrer" class="hf-link">
+                  <img src="/assets/hf-logo.svg" alt="Hugging Face" class="hf-icon-sm" />
+                  <span>Model Card</span>
+                </a>
+              </div>
+            </div>
+
+            <!-- Qwen 2.5 3B (~2.0 GB, Ungated 1-Click HF) -->
+            <div class="hf-card">
+              <div class="hf-card-head">
+                <strong>Qwen 2.5 3B Balanced</strong>
+                <span class="size-tag">~2.0 GB · No Login</span>
+              </div>
+              <p class="hf-desc">High-accuracy ungated Apache-2.0 desktop WebGPU model. Zero Hugging Face login or token needed.</p>
+              <div class="hf-actions">
+                <button type="button" class="btn-primary btn-hf-load" data-model="qwen25-3b">
+                  <img src="/assets/hf-logo.svg" alt="Hugging Face" class="hf-icon" />
+                  <span>Load from Hugging Face</span>
+                </button>
+                <a href="https://huggingface.co/mlc-ai/Qwen2.5-3B-Instruct-q4f16_1-MLC" target="_blank" rel="noopener noreferrer" class="hf-link">
+                  <img src="/assets/hf-logo.svg" alt="Hugging Face" class="hf-icon-sm" />
+                  <span>Model Card</span>
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Google Gemma 3 1B & MedGemma 2 E4B via Cloudflare R2 + Mandatory Terms Gate -->
+          <div class="hf-card r2-card">
+            <div class="hf-card-head">
+              <strong>Google Gemma 3 1B &amp; MedGemma 2 E4B (Cloudflare R2 Mirror)</strong>
+              <span class="size-tag">$0 Egress · WebGPU</span>
+            </div>
+            <p class="hf-desc">Serve Google's Gemma 3 1B (~529 MB) and MedGemma 2 E4B (~4.69 GB) directly from your Cloudflare R2 bucket with zero Hugging Face login.</p>
+            <div class="keys-grid">
+              <div class="key-field">
+                <label for="key-r2-gemma3-url">Gemma 3 1B (~529 MB) R2 URL (pre-configured)</label>
+                <input id="key-r2-gemma3-url" type="url" placeholder="https://pub-28c725c7784f4dea961b882a1bb63968.r2.dev/gemma3-1b-it.task" autocomplete="off" />
+              </div>
+              <div class="key-field">
+                <label for="key-r2-url">MedGemma 2 E4B (~4.69 GB) R2 URL (pre-configured)</label>
+                <input id="key-r2-url" type="url" placeholder="https://pub-28c725c7784f4dea961b882a1bb63968.r2.dev/medgemma-2-e4b-it.litertlm" autocomplete="off" />
+              </div>
+            </div>
+            <label class="hai-def-check">
+              <input id="hai-def-accept" type="checkbox" />
+              <span>
+                I accept Google's
+                <a href="https://developers.google.com/health-ai-developer-foundations/terms" target="_blank" rel="noopener noreferrer">Gemma / HAI-DEF Terms of Use</a>
+                &amp; acknowledge the <a href="/assets/HAI-DEF-NOTICE.txt" target="_blank" rel="noopener noreferrer">NOTICE</a> (historical research only, not clinical care).
+              </span>
+            </label>
+            <div class="hf-actions">
+              <button type="button" id="btn-load-gemma3-r2" class="btn-primary btn-hf-load btn-r2-gated" data-model="gemma3-1b-r2" disabled>
+                <span>Load Gemma 3 1B (~529 MB)</span>
+              </button>
+              <button type="button" id="btn-load-medgemma-r2" class="btn-primary btn-hf-load btn-r2-gated" data-model="medgemma-2-e4b" disabled>
+                <span>Load MedGemma 2 (~4.69 GB)</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Progress Bar -->
+          <div id="hf-progress-wrap" class="progress-wrap hidden">
+            <div class="progress-bar"><div id="hf-progress-fill" class="progress-fill"></div></div>
+            <div id="hf-progress-text" class="progress-text"></div>
+          </div>
+        </section>
+
+        <!-- Section B: Cloud BYOK API Keys -->
+        <section class="settings-section">
+          <div class="section-title-row">
+            <h3>Cloud API Keys (Bring Your Own Key)</h3>
+            <button id="clear-keys-btn" class="mini-btn" type="button">Clear All Keys</button>
+          </div>
+          <p class="hf-desc">Stored only in browser <code>localStorage</code> and sent directly to the provider's official API.</p>
+
+          <div class="keys-grid">
+            <div class="key-field">
+              <label for="key-gemini">Google Gemini API Key</label>
+              <input id="key-gemini" type="password" placeholder="AIza..." autocomplete="off" />
+            </div>
+            <div class="key-field">
+              <label for="key-claude">Anthropic Claude API Key</label>
+              <input id="key-claude" type="password" placeholder="sk-ant-..." autocomplete="off" />
+            </div>
+            <div class="key-field">
+              <label for="key-openai">OpenAI (ChatGPT) API Key</label>
+              <input id="key-openai" type="password" placeholder="sk-..." autocomplete="off" />
+            </div>
+            <div class="key-field">
+              <label for="key-deepseek">DeepSeek API Key</label>
+              <input id="key-deepseek" type="password" placeholder="sk-..." autocomplete="off" />
+            </div>
+          </div>
+          <div class="save-row">
+            <button id="save-keys-btn" class="btn-primary" type="button">Save Keys Locally</button>
+            <span id="keys-saved-msg" class="saved-msg hidden">Saved to browser localStorage</span>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/app.js?v=5"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+Health AI Developer Foundations (HAI-DEF) — Attribution & Redistribution Notice
+===============================================================================
+
+Model: MedGemma 2 E4B (Edge / WebGPU build)
+Copyright: Google LLC
+
+This distribution of MedGemma 2 E4B model weights is provided under Google's
+Health AI Developer Foundations (HAI-DEF) Terms of Use:
+https://developers.google.com/health-ai-developer-foundations/terms
+
+Mandatory Notice to Recipients:
+1. Your download, access, and use of MedGemma 2 E4B is subject to the HAI-DEF
+   Terms of Use and Prohibited Use Policy.
+2. MedGemma 2 E4B is provided strictly for educational, historical, and
+   non-clinical research purposes inside World Medicine Atlas. It is NOT a
+   regulated medical device and is NOT a substitute for professional medical
+   diagnosis, treatment, or clinical care.
+3. Unmodified Google HAI-DEF open weights are redistributed directly without
+   alteration to the underlying model parameters.

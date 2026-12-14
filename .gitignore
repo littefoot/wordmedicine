@@ -1,0 +1,21 @@
+# Large AI model weights (hosted on Cloudflare R2 / Hugging Face)
+*.task
+*.litertlm
+*.gguf
+*.onnx
+*.safetensors
+
+# Local generated SQLite index (rebuild with `python -m src.indexer`)
+data/atlas.db
+data/*.db-wal
+data/*.db-shm
+
+# Firebase & Python caches
+.firebase/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.env.local
+node_modules/

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>World Medicine Atlas</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- Top Bar: Minimalist identity, corpus counters, and local LLM selector -->
+  <header class="topbar">
+    <div class="brand">
+      <h1>World Medicine Atlas</h1>
+      <span id="corpus-stats" class="stats-pill">Loading corpus...</span>
+    </div>
+    <div class="controls">
+      <label class="model-select-wrap" for="model-select">
+        <span>Synthesis</span>
+        <select id="model-select">
+          <option value="">Instant Search (BM25)</option>
+        </select>
+      </label>
+      <button id="clear-filters-btn" class="btn-secondary" type="button">Reset Map</button>
+    </div>
+  </header>
+
+  <!-- Region Filter Strip: Clean light-mode chips with crisp 2px active outline -->
+  <nav id="region-bar" class="region-bar" aria-label="Filter by world region"></nav>
+
+  <!-- Main Responsive Split Workspace: Interactive World Map + Comparative RAG Panel -->
+  <main class="workspace">
+    <!-- Left Column: Interactive Offline World Map + Selected Work Card -->
+    <section class="map-column">
+      <div class="map-card">
+        <div class="map-header">
+          <h2 id="map-status">Global Primary Sources</h2>
+          <span id="active-scope" class="scope-tag">All 15 Works Active</span>
+        </div>
+        <div class="map-viewport" id="map-viewport">
+          <svg id="world-svg" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Interactive world map of historical medical texts">
+            <g id="land-layer"></g>
+            <g id="pin-layer"></g>
+          </svg>
+          <div id="map-tooltip" class="map-tooltip hidden"></div>
+        </div>
+      </div>
+
+      <!-- Compact Work Directory / Inspector below map -->
+      <div class="works-strip" id="works-strip"></div>
+    </section>
+
+    <!-- Right Column: Comparative Search & Local RAG Synthesis -->
+    <section class="rag-column">
+      <form id="query-form" class="query-bar">
+        <input
+          id="query-input"
+          type="text"
+          placeholder="Ask across civilizations (e.g., common cold, wound care, fever, ginger, eye treatment)..."
+          autocomplete="off"
+          required
+        />
+        <button id="submit-btn" class="btn-primary" type="submit">Search</button>
+      </form>
+
+      <!-- Quick Comparative Prompts -->
+      <div class="prompt-chips">
+        <button type="button" class="prompt-chip" data-q="How are common cold, coryza, and phlegm treated?">Common cold</button>
+        <button type="button" class="prompt-chip" data-q="Compare wound care, ulcers, and surgical dressings">Wound care</button>
+        <button type="button" class="prompt-chip" data-q="How is fever treated across traditions?">Fevers</button>
+        <button type="button" class="prompt-chip" data-q="Eye diseases, cataract, and ophthalmic remedies">Eye remedies</button>
+        <button type="button" class="prompt-chip" data-q="Ginger, garlic, and honey medicinal uses">Ginger &amp; honey</button>
+      </div>
+
+      <!-- Query Metadata & Cited Regions Summary -->
+      <div id="results-meta" class="results-meta hidden"></div>
+
+      <!-- Optional Local LLM Grounded Synthesis Block -->
+      <article id="llm-answer" class="llm-answer hidden"></article>
+
+      <!-- Primary-Source Citations List -->
+      <div id="results-list" class="results-list">
+        <div class="empty-state">
+          <h3>Explore 15 Primary Medical Texts</h3>
+          <p>Click any pin on the map to browse a civilization's primary text, or enter a topic above to compare remedies side-by-side across continents.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Slide-Over Primary Text Reader Drawer -->
+  <aside id="reader-drawer" class="reader-drawer hidden" aria-hidden="true">
+    <div class="drawer-header">
+      <div>
+        <h2 id="drawer-title">Primary Text Reader</h2>
+        <p id="drawer-meta" class="drawer-meta"></p>
+      </div>
+      <button id="close-drawer-btn" class="btn-secondary" type="button">Close</button>
+    </div>
+    <div id="drawer-body" class="drawer-body"></div>
+    <div class="drawer-footer">
+      <button id="drawer-prev-btn" class="btn-secondary" type="button">Previous</button>
+      <span id="drawer-page-info" class="drawer-page-info"></span>
+      <button id="drawer-next-btn" class="btn-secondary" type="button">Next</button>
+    </div>
+  </aside>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
